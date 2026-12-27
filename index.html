@@ -4,105 +4,267 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MA GBA</title>
+
+  <!-- PWA / iOS plein écran -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MA GBA" />
-  <meta name="theme-color" content="#0d0f14" />
+  <meta name="theme-color" content="#000000" />
+
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0d0f14;
-      color: #f3f4f6;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    :root {
+      --bg: #000000;
+      --panel: #0f131a;
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #10b981;
     }
-    header {
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Écran d'accueil / sélection ROM */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 0;
-      border-bottom: 1px solid #1f2430;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: rgba(10, 13, 18, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
-    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.04em; color: #10b981; }
-    .card {
-      margin-top: 16px;
-      background: #151922;
-      border: 1px solid #252b3b;
-      border-radius: 16px;
-      padding: 16px;
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 16px;
+      color: var(--accent);
     }
-    .btn {
-      display: inline-block;
-      background: #10b981;
-      color: #062016;
+
+    .btn-load {
+      background: var(--accent);
+      color: #04130d;
       font-weight: 700;
-      padding: 12px 16px;
-      border-radius: 12px;
+      font-size: 14px;
+      padding: 9px 14px;
+      border-radius: 999px;
       border: none;
       cursor: pointer;
     }
-    #game {
-      margin-top: 16px;
-      width: 100%;
-      min-height: 320px;
-      border-radius: 14px;
-      overflow: hidden;
-      background: #050608;
+
+    .intro-wrap {
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(76px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
     }
-    .hint { font-size: 0.9rem; color: #9ca3af; line-height: 1.45; }
+
+    .intro-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .intro-card p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .intro-card strong {
+      color: var(--text);
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    /* Mode jeu : 100% plein écran sans barres ni aperçu */
+    body.is-playing .topbar,
+    body.is-playing .intro-wrap {
+      display: none;
+    }
+
+    .game-stage {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
+      z-index: 30;
+    }
+
+    body.is-playing .game-stage {
+      display: block;
+    }
+
+    #game,
+    #game canvas,
+    #game iframe {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      display: block;
+      object-fit: contain;
+    }
+
+    /* Bouton discret pour revenir charger une ROM */
+    .exit-btn {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: calc(10px + env(safe-area-inset-left));
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.45;
+      transition: opacity 0.2s ease;
+    }
+
+    .exit-btn:active,
+    .exit-btn:hover {
+      opacity: 1;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
   </style>
 </head>
 <body>
-  <header>
+  <header class="topbar">
     <div class="brand">MA GBA</div>
-    <label class="btn">
-      Charger .GBA
-      <input id="romInput" type="file" accept=".gba" hidden />
-    </label>
+    <button class="btn-load" id="pickBtn" type="button">Charger .GBA</button>
   </header>
 
-  <div class="card">
-    <div class="hint">
-      Ajoute cette page à l’écran d’accueil Safari (<strong>Partager → Sur l’écran d’accueil</strong>), puis sélectionne un fichier <strong>.gba</strong>.
-    </div>
+  <main class="intro-wrap">
+    <section class="intro-card">
+      <p>
+        Ajoute cette page à l’écran d’accueil Safari (<strong>Partager → Sur l’écran d’accueil</strong>),
+        puis appuie sur <strong>Charger .GBA</strong> pour lancer le jeu en plein écran.
+      </p>
+      <button class="btn-load" id="pickBtnCard" type="button">Choisir un fichier .GBA</button>
+      <div class="status" id="status"></div>
+    </section>
+  </main>
+
+  <div class="game-stage" id="gameStage">
+    <button class="exit-btn" id="exitBtn" type="button">ROM</button>
     <div id="game"></div>
   </div>
 
+  <input id="romInput" type="file" accept=".gba,application/octet-stream" />
+
   <script>
-    const manifest = {
-      name: "MA GBA",
-      short_name: "MA GBA",
-      start_url: ".",
-      display: "standalone",
-      background_color: "#0d0f14",
-      theme_color: "#0d0f14"
-    };
-    const link = document.createElement("link");
-    link.rel = "manifest";
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
-    document.head.appendChild(link);
+    const romInput = document.getElementById("romInput");
+    const pickBtn = document.getElementById("pickBtn");
+    const pickBtnCard = document.getElementById("pickBtnCard");
+    const exitBtn = document.getElementById("exitBtn");
+    const statusEl = document.getElementById("status");
+    const gameContainer = document.getElementById("game");
 
-    document.getElementById("romInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
+    let currentBlobUrl = null;
+    let emulatorLoaded = false;
 
-      document.getElementById("game").innerHTML = "";
-      window.EJS_player = "#game";
-      window.EJS_core = "gba";
-      window.EJS_gameName = file.name.replace(/\.gba$/i, "");
-      window.EJS_color = "#10b981";
-      window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
-      window.EJS_gameUrl = URL.createObjectURL(file);
-      window.EJS_startOnLoaded = true;
-      window.EJS_language = "fr-FR";
+    function openPicker() {
+      romInput.value = "";
+      romInput.click();
+    }
 
+    pickBtn.addEventListener("click", openPicker);
+    pickBtnCard.addEventListener("click", openPicker);
+
+    exitBtn.addEventListener("click", () => {
+      document.body.classList.remove("is-playing");
+      openPicker();
+    });
+
+    function loadEmulatorScript(callback) {
+      if (emulatorLoaded) {
+        callback();
+        return;
+      }
       const script = document.createElement("script");
       script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
+      script.async = true;
+      script.onload = () => {
+        emulatorLoaded = true;
+        callback();
+      };
+      script.onerror = () => {
+        document.body.classList.remove("is-playing");
+        statusEl.textContent = "Erreur de chargement du moteur EmulatorJS (vérifie ta connexion).";
+      };
       document.body.appendChild(script);
+    }
+
+    romInput.addEventListener("change", () => {
+      const file = romInput.files && romInput.files[0];
+      if (!file) return;
+
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+      }
+      currentBlobUrl = URL.createObjectURL(file);
+
+      // Passe immédiatement en mode plein écran jeu
+      document.body.classList.add("is-playing");
+
+      // Réinitialise le conteneur EmulatorJS
+      gameContainer.innerHTML = "";
+
+      window.EJS_player = "#game";
+      window.EJS_core = "mgba";
+      window.EJS_gameName = file.name.replace(/\.gba$/i, "");
+      window.EJS_gameUrl = currentBlobUrl;
+      window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+      window.EJS_startOnLoaded = true;
+      window.EJS_fullscreenOnLoaded = true;
+      window.EJS_LANGUAGE = "fr";
+
+      loadEmulatorScript(() => {
+        if (typeof window.EJS_emulator === "undefined" && window.EJS_ready) {
+          // EmulatorJS démarre automatiquement via les variables globales
+        }
+      });
     });
   </script>
 </body>
